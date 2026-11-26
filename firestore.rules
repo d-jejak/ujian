@@ -1,0 +1,337 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net — Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global Hardened Primitives
+    // ---------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'appsjejak@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidStringList(listVal, maxLen) {
+      return listVal is list &&
+        listVal.size() <= maxLen &&
+        (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    function isValidMapList(listVal, maxLen) {
+      return listVal is list &&
+        listVal.size() <= maxLen &&
+        (listVal.size() == 0 || listVal[0] is map);
+    }
+
+    // ---------------------------------------------------------
+    // Entity Validation Blueprints (Anti-Update-Gap)
+    // ---------------------------------------------------------
+    function isValidAdminUser(data, adminId) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'grantedBy', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'role', 'grantedBy', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.uid == adminId &&
+        isValidString(data.displayName, 1, 120) &&
+        data.role == 'admin_guru' &&
+        isValidId(data.grantedBy) &&
+        data.grantedBy == request.auth.uid &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidExamPackage(data) {
+      return data.keys().hasAll([
+          'subject', 'topic', 'category', 'educationLevel', 'totalStages',
+          'estimatedMinutes', 'summary', 'focusNotes', 'personaStyle',
+          'isPublished', 'authorId', 'authorName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'subject', 'topic', 'category', 'educationLevel', 'totalStages',
+          'estimatedMinutes', 'summary', 'focusNotes', 'personaStyle',
+          'isPublished', 'authorId', 'authorName', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.subject, 2, 100) &&
+        isValidString(data.topic, 3, 180) &&
+        data.category in ['Pendidikan Pancasila', 'Sains', 'Sosial & Sejarah', 'Teknologi', 'Bahasa & Etika', 'Kustom'] &&
+        data.educationLevel in ['SMP Kelas 7', 'SMP Kelas 8', 'SMP Kelas 9', 'SMP', 'SMA / SMK', 'Perguruan Tinggi', 'Umum'] &&
+        data.totalStages is int && data.totalStages >= 3 && data.totalStages <= 25 &&
+        data.estimatedMinutes is int && data.estimatedMinutes >= 5 && data.estimatedMinutes <= 180 &&
+        isValidString(data.summary, 5, 500) &&
+        isValidString(data.focusNotes, 2, 800) &&
+        data.personaStyle in ['ramah', 'tegas', 'sokratik'] &&
+        data.isPublished is bool &&
+        isValidId(data.authorId) &&
+        isValidString(data.authorName, 1, 120) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidExamStage(data, examId) {
+      return data.keys().hasAll([
+          'examId', 'stageNumber', 'stageTitle', 'promptTemplate',
+          'connectionDirective', 'answerGuide', 'rubricFocus',
+          'isPublished', 'authorId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'examId', 'stageNumber', 'stageTitle', 'promptTemplate',
+          'connectionDirective', 'answerGuide', 'rubricFocus',
+          'isPublished', 'authorId', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.examId) &&
+        data.examId == examId &&
+        data.stageNumber is int && data.stageNumber >= 1 && data.stageNumber <= 25 &&
+        isValidString(data.stageTitle, 2, 100) &&
+        isValidString(data.promptTemplate, 5, 1500) &&
+        isValidString(data.connectionDirective, 0, 800) &&
+        isValidString(data.answerGuide, 0, 500) &&
+        isValidString(data.rubricFocus, 0, 600) &&
+        data.isPublished is bool &&
+        isValidId(data.authorId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidExamSubmission(data) {
+      return data.keys().hasAll([
+          'examId', 'examAuthorId', 'studentUid', 'studentName', 'studentClass',
+          'subject', 'topic', 'educationLevel', 'totalStages', 'durationSeconds',
+          'overallScore', 'predicate', 'closingMessage', 'strengths', 'growthAreas',
+          'rubricBreakdown', 'turns', 'status', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'examId', 'examAuthorId', 'studentUid', 'studentName', 'studentClass',
+          'subject', 'topic', 'educationLevel', 'totalStages', 'durationSeconds',
+          'overallScore', 'predicate', 'closingMessage', 'strengths', 'growthAreas',
+          'rubricBreakdown', 'turns', 'status', 'createdAt'
+        ]) &&
+        isValidId(data.examId) &&
+        isValidId(data.examAuthorId) &&
+        isValidId(data.studentUid) &&
+        isValidString(data.studentName, 1, 120) &&
+        isValidString(data.studentClass, 0, 80) &&
+        isValidString(data.subject, 2, 100) &&
+        isValidString(data.topic, 3, 180) &&
+        data.educationLevel in ['SMP Kelas 7', 'SMP Kelas 8', 'SMP Kelas 9', 'SMP', 'SMA / SMK', 'Perguruan Tinggi', 'Umum'] &&
+        data.totalStages is int && data.totalStages >= 1 && data.totalStages <= 25 &&
+        data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400 &&
+        data.overallScore is int && data.overallScore >= 0 && data.overallScore <= 100 &&
+        isValidString(data.predicate, 2, 60) &&
+        isValidString(data.closingMessage, 5, 2000) &&
+        isValidStringList(data.strengths, 5) &&
+        isValidStringList(data.growthAreas, 5) &&
+        isValidMapList(data.rubricBreakdown, 6) &&
+        isValidMapList(data.turns, 25) &&
+        data.status == 'completed' &&
+        data.createdAt is timestamp;
+    }
+
+    // ---------------------------------------------------------
+    // Collection: /admins/{adminId}
+    // ---------------------------------------------------------
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (
+        isBootstrappedAdmin() ||
+        (isVerifiedUser() && request.auth.uid == adminId)
+      );
+
+      allow list: if isBootstrappedAdmin();
+
+      allow create: if isBootstrappedAdmin() &&
+        isValidId(adminId) &&
+        isValidAdminUser(incoming(), adminId) &&
+        incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isBootstrappedAdmin() && isValidId(adminId);
+    }
+
+    // ---------------------------------------------------------
+    // Collection: /exams/{examId}
+    // ---------------------------------------------------------
+    match /exams/{examId} {
+      allow get: if isValidId(examId) && (
+        existing().isPublished == true ||
+        (isVerifiedUser() && existing().authorId == request.auth.uid) ||
+        isAdmin()
+      );
+
+      // Pillar 8: Zero get()/exists() in list; enforce on resource.data
+      allow list: if existing().isPublished == true ||
+        (isVerifiedUser() && existing().authorId == request.auth.uid) ||
+        isBootstrappedAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(examId) &&
+        isValidExamPackage(incoming()) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(examId) &&
+        isValidExamPackage(incoming()) &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isAdmin() &&
+        (existing().authorId == request.auth.uid || isBootstrappedAdmin()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'subject', 'topic', 'category', 'educationLevel', 'totalStages',
+          'estimatedMinutes', 'summary', 'focusNotes', 'personaStyle',
+          'isPublished', 'authorName', 'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(examId) &&
+        (existing().authorId == request.auth.uid || isBootstrappedAdmin()) &&
+        isAdmin();
+
+      // -------------------------------------------------------
+      // Subcollection: /exams/{examId}/stages/{stageId}
+      // -------------------------------------------------------
+      match /stages/{stageId} {
+        allow get: if isValidId(examId) &&
+          isValidId(stageId) &&
+          exists(/databases/$(database)/documents/exams/$(examId)) && (
+            get(/databases/$(database)/documents/exams/$(examId)).data.isPublished == true ||
+            (
+              isVerifiedUser() &&
+              get(/databases/$(database)/documents/exams/$(examId)).data.authorId == request.auth.uid
+            ) ||
+            isAdmin()
+          );
+
+        // Pillar 8: Zero get()/exists() in list; enforce on resource.data
+        allow list: if existing().isPublished == true ||
+          (isVerifiedUser() && existing().authorId == request.auth.uid) ||
+          isBootstrappedAdmin();
+
+        // Pillar 1 Master Gate + Pillar 7 Atomicity (existsAfter/getAfter supports atomic exam+stage batch)
+        allow create: if isVerifiedUser() &&
+          isValidId(examId) &&
+          isValidId(stageId) &&
+          isValidExamStage(incoming(), examId) &&
+          incoming().authorId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isAdmin() &&
+          existsAfter(/databases/$(database)/documents/exams/$(examId)) &&
+          (
+            getAfter(/databases/$(database)/documents/exams/$(examId)).data.authorId == request.auth.uid ||
+            isBootstrappedAdmin()
+          );
+
+        allow update: if isVerifiedUser() &&
+          isValidId(examId) &&
+          isValidId(stageId) &&
+          isValidExamStage(incoming(), examId) &&
+          incoming().examId == existing().examId &&
+          incoming().authorId == existing().authorId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          isAdmin() &&
+          exists(/databases/$(database)/documents/exams/$(examId)) &&
+          (
+            get(/databases/$(database)/documents/exams/$(examId)).data.authorId == request.auth.uid ||
+            isBootstrappedAdmin()
+          ) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'stageNumber', 'stageTitle', 'promptTemplate',
+            'connectionDirective', 'answerGuide', 'rubricFocus',
+            'isPublished', 'updatedAt'
+          ]);
+
+        allow delete: if isVerifiedUser() &&
+          isValidId(examId) &&
+          isValidId(stageId) &&
+          isAdmin() &&
+          exists(/databases/$(database)/documents/exams/$(examId)) &&
+          (
+            get(/databases/$(database)/documents/exams/$(examId)).data.authorId == request.auth.uid ||
+            isBootstrappedAdmin()
+          );
+      }
+    }
+
+    // ---------------------------------------------------------
+    // Collection: /submissions/{submissionId}
+    // ---------------------------------------------------------
+    match /submissions/{submissionId} {
+      allow get: if isVerifiedUser() &&
+        isValidId(submissionId) && (
+          existing().studentUid == request.auth.uid ||
+          existing().examAuthorId == request.auth.uid ||
+          isAdmin()
+        );
+
+      // Pillar 8: Enforce ownership or teacher authorship directly on resource.data
+      allow list: if isVerifiedUser() && (
+        existing().studentUid == request.auth.uid ||
+        existing().examAuthorId == request.auth.uid ||
+        isBootstrappedAdmin()
+      );
+
+      allow create: if isVerifiedUser() &&
+        isValidId(submissionId) &&
+        isValidExamSubmission(incoming()) &&
+        incoming().studentUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+
+      // Pillar 6 Terminal State Locking: completed submissions cannot be altered by regular users; Admin Guru override allowed
+      allow update: if isVerifiedUser() &&
+        isValidId(submissionId) &&
+        isValidExamSubmission(incoming()) &&
+        (existing().status != 'completed' || isAdmin()) &&
+        isAdmin() &&
+        incoming().studentUid == existing().studentUid &&
+        incoming().examId == existing().examId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['predicate', 'overallScore', 'closingMessage']);
+
+      // Only Admin Guru may delete student exam submissions (students cannot delete history)
+      allow delete: if isVerifiedUser() &&
+        isValidId(submissionId) &&
+        isAdmin();
+    }
+
+    // Startup connection check document (does not store sensitive data)
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+  }
+}

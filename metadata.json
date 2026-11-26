@@ -1,0 +1,6 @@
+{
+  "name": "Ruang Asari",
+  "description": "Aplikasi ujian online essai berjenjang dengan pertanyaan saling terhubung satu per satu bersama Robot Guru Pak Asari.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

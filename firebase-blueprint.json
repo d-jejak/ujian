@@ -1,0 +1,367 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Akun guru yang memiliki hak akses Admin Guru untuk mengelola bank soal berjenjang.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID milik guru."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Nama tampilan guru."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin_guru"],
+          "description": "Peran akses guru."
+        },
+        "grantedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID admin yang memberikan akses."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu server saat akses diberikan."
+        }
+      },
+      "required": ["uid", "displayName", "role", "grantedBy", "createdAt"]
+    },
+    "ExamPackage": {
+      "title": "ExamPackage",
+      "description": "Paket ujian essai berjenjang yang dibuat oleh Admin Guru dan dikerjakan peserta bersama Pak Asari.",
+      "type": "object",
+      "properties": {
+        "subject": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Mata pelajaran atau mata kuliah."
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 180,
+          "description": "Topik utama ujian essai."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Pendidikan Pancasila", "Sains", "Sosial & Sejarah", "Teknologi", "Bahasa & Etika", "Kustom"],
+          "description": "Kategori mata pelajaran."
+        },
+        "educationLevel": {
+          "type": "string",
+          "enum": ["SMP Kelas 7", "SMP Kelas 8", "SMP Kelas 9", "SMP", "SMA / SMK", "Perguruan Tinggi", "Umum"],
+          "description": "Jenjang pendidikan sasaran."
+        },
+        "totalStages": {
+          "type": "integer",
+          "description": "Jumlah jenjang soal (3 sampai 25)."
+        },
+        "estimatedMinutes": {
+          "type": "integer",
+          "description": "Estimasi waktu pengerjaan dalam menit."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 500,
+          "description": "Ringkasan singkat isi ujian."
+        },
+        "focusNotes": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 800,
+          "description": "Kisi-kisi materi atau fokus penilaian guru."
+        },
+        "personaStyle": {
+          "type": "string",
+          "enum": ["ramah", "tegas", "sokratik"],
+          "description": "Karakter gaya bahasa penguji Pak Asari."
+        },
+        "isPublished": {
+          "type": "boolean",
+          "description": "Menentukan apakah paket ujian tampil untuk peserta."
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID Admin Guru pembuat paket ujian."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Nama tampilan guru pembuat."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu server saat paket dibuat."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu server pembaruan terakhir."
+        }
+      },
+      "required": [
+        "subject",
+        "topic",
+        "category",
+        "educationLevel",
+        "totalStages",
+        "estimatedMinutes",
+        "summary",
+        "focusNotes",
+        "personaStyle",
+        "isPublished",
+        "authorId",
+        "authorName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExamStage": {
+      "title": "ExamStage",
+      "description": "Butir soal berjenjang per tahap yang disusun Admin Guru sebagai acuan percakapan Pak Asari.",
+      "type": "object",
+      "properties": {
+        "examId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID dokumen paket ujian induk."
+        },
+        "stageNumber": {
+          "type": "integer",
+          "description": "Nomor urutan tahap (1 sampai 25)."
+        },
+        "stageTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Nama jenjang kognitif tahap ini."
+        },
+        "promptTemplate": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1500,
+          "description": "Inti pertanyaan essai atau soal pemantik yang dimasukkan guru."
+        },
+        "connectionDirective": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 800,
+          "description": "Arahan bagaimana Pak Asari mengaitkan jawaban tahap sebelumnya dengan soal tahap ini."
+        },
+        "answerGuide": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Petunjuk singkat pengerjaan untuk peserta."
+        },
+        "rubricFocus": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600,
+          "description": "Kriteria atau kata kunci konsep yang dinilai guru pada tahap ini."
+        },
+        "isPublished": {
+          "type": "boolean",
+          "description": "Sinkron dengan status publikasi paket induk agar query list aman."
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID Admin Guru pembuat soal."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu server pembuatan soal."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu server pembaruan terakhir."
+        }
+      },
+      "required": [
+        "examId",
+        "stageNumber",
+        "stageTitle",
+        "promptTemplate",
+        "connectionDirective",
+        "answerGuide",
+        "rubricFocus",
+        "isPublished",
+        "authorId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExamSubmission": {
+      "title": "ExamSubmission",
+      "description": "Rekaman hasil ujian essai berjenjang, transkrip, dan rapor evaluasi Pak Asari.",
+      "type": "object",
+      "properties": {
+        "examId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID paket ujian (atau ID paket bawaan)."
+        },
+        "examAuthorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID guru pembuat paket ujian (atau 'system' untuk paket bawaan)."
+        },
+        "studentUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID peserta ujian."
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Nama lengkap peserta."
+        },
+        "studentClass": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Kelas atau NIM peserta."
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Mata pelajaran."
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 180,
+          "description": "Topik ujian."
+        },
+        "educationLevel": {
+          "type": "string",
+          "enum": ["SMP Kelas 7", "SMP Kelas 8", "SMP Kelas 9", "SMP", "SMA / SMK", "Perguruan Tinggi", "Umum"],
+          "description": "Jenjang pendidikan."
+        },
+        "totalStages": {
+          "type": "integer",
+          "description": "Jumlah tahap yang diselesaikan."
+        },
+        "durationSeconds": {
+          "type": "integer",
+          "description": "Durasi ujian dalam detik."
+        },
+        "overallScore": {
+          "type": "integer",
+          "description": "Nilai akhir 0 sampai 100."
+        },
+        "predicate": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Predikat nilai akhir."
+        },
+        "closingMessage": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 2000,
+          "description": "Pesan penutup personal Pak Asari."
+        },
+        "strengths": {
+          "type": "array",
+          "description": "Daftar kekuatan jawaban peserta (maksimal 5 item)."
+        },
+        "growthAreas": {
+          "type": "array",
+          "description": "Daftar saran pendalaman (maksimal 5 item)."
+        },
+        "rubricBreakdown": {
+          "type": "array",
+          "description": "Matriks rubrik penilaian 4 kriteria (maksimal 6 item)."
+        },
+        "turns": {
+          "type": "array",
+          "description": "Transkrip lengkap pertanyaan dan jawaban per tahap (maksimal 25 tahap)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completed"],
+          "description": "Status final pengumpulan ujian."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu server saat ujian diselesaikan."
+        }
+      },
+      "required": [
+        "examId",
+        "examAuthorId",
+        "studentUid",
+        "studentName",
+        "studentClass",
+        "subject",
+        "topic",
+        "educationLevel",
+        "totalStages",
+        "durationSeconds",
+        "overallScore",
+        "predicate",
+        "closingMessage",
+        "strengths",
+        "growthAreas",
+        "rubricBreakdown",
+        "turns",
+        "status",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Daftar akun guru dengan hak akses Admin Guru."
+    },
+    "/exams/{examId}": {
+      "schema": { "$ref": "#/entities/ExamPackage" },
+      "description": "Paket ujian essai berjenjang yang dibuat oleh Admin Guru."
+    },
+    "/exams/{examId}/stages/{stageId}": {
+      "schema": { "$ref": "#/entities/ExamStage" },
+      "description": "Daftar butir soal berjenjang per tahap di bawah paket ujian induk."
+    },
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/ExamSubmission" },
+      "description": "Riwayat dan rapor hasil ujian peserta yang tersimpan di Firestore."
+    }
+  }
+}
